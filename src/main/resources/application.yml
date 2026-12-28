@@ -16,7 +16,9 @@ spring:
         enabled: false
 
 server:
-  port: 3002
+  port: ${SOCKET_PORT:3002}
+
+allowed-origins: ${RIDER_APP_URL:http://localhost:5173},${DRIVER_APP_URL:http://localhost:5174},${ADMIN_APP_URL:http://localhost:5175}
 
 eureka:
   client:

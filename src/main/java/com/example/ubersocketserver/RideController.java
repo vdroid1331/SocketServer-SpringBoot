@@ -7,15 +7,17 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.HttpClientErrorException;
+
+import java.security.Principal;
 
 @RestController
 @RequestMapping("/api/socket")
@@ -33,14 +35,18 @@ public class RideController {
         this.kafka = kafka;
     }
 
-    /** Goes to every connected driver for now. Plan task 2.3 sends it only to the drivers in the offer. */
+    /** Goes only to the drivers in the offer. */
     @PostMapping("/newride")
+    @PreAuthorize("hasRole('SERVICE')")
     public void offerRide(@Valid @RequestBody RideOffer offer) {
-        messaging.convertAndSend("/topic/rideRequest", offer);
+        for (Long driverId : offer.driverIds()) {
+            messaging.convertAndSendToUser(driverId.toString(), "/queue/ride-offers", new RideOfferMessage(offer.bookingId()));
+        }
     }
 
-    @MessageMapping("/rideResponse/{driverId}")
-    public void rideResponse(@DestinationVariable Long driverId, @Payload RideResponse answer) {
+    @MessageMapping("/rideResponse")
+    public void rideResponse(Principal driver, @Payload RideResponse answer) {
+        Long driverId = Long.valueOf(driver.getName()); // from the token
         if (!Boolean.TRUE.equals(answer.response())) {
             log.info("Driver {} declined booking {}", driverId, answer.bookingId());
             return;

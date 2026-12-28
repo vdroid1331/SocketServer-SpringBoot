@@ -22,21 +22,21 @@ class RideControllerTest {
 
     @Test
     void acceptingAssignsTheDriver() {
-        controller.rideResponse(3L, new RideResponse(true, 9L));
+        controller.rideResponse(() -> "3", new RideResponse(true, 9L));
         verify(bookingClient).assignDriver(9L, new AssignDriverRequest(3L));
     }
 
     @Test
     void decliningDoesNotAssignTheDriver() {
-        controller.rideResponse(3L, new RideResponse(false, 9L));
-        controller.rideResponse(3L, new RideResponse(null, 9L));
+        controller.rideResponse(() -> "3", new RideResponse(false, 9L));
+        controller.rideResponse(() -> "3", new RideResponse(null, 9L));
         verifyNoInteractions(bookingClient);
     }
 
     @Test
     void losingTheRaceIsNotAnError() {
         when(bookingClient.assignDriver(any(), any())).thenThrow(new HttpClientErrorException(HttpStatus.CONFLICT));
-        assertThatCode(() -> controller.rideResponse(3L, new RideResponse(true, 9L))).doesNotThrowAnyException();
+        assertThatCode(() -> controller.rideResponse(() -> "3", new RideResponse(true, 9L))).doesNotThrowAnyException();
         verifyNoInteractions(kafka);
     }
 }
