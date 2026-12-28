@@ -1,6 +1,7 @@
 package com.example.ubersocketserver;
 
 import com.example.contracts.DriverLocationChanged;
+import com.example.contracts.PaymentStatusChanged;
 import com.example.contracts.RideOffersChanged;
 import com.example.contracts.RideStatusChanged;
 import com.example.contracts.Topics;
@@ -24,7 +25,7 @@ class LiveUpdates {
 
     @KafkaListener(topics = Topics.RIDE_OFFERS)
     void onOffers(RideOffersChanged event) {
-        RideOfferMessage message = new RideOfferMessage(event.bookingId(), event.open(), event.pickup(), event.expiresAt());
+        RideOfferMessage message = new RideOfferMessage(event.bookingId(), event.open(), event.pickup(), event.destination(), event.farePaise(), event.expiresAt());
         event.driverIds().forEach(driverId -> send(driverId, "/queue/ride-offers", message));
     }
 
@@ -39,7 +40,14 @@ class LiveUpdates {
 
     @KafkaListener(topics = Topics.DRIVER_LOCATION)
     void onDriverLocation(DriverLocationChanged event) {
-        send(event.riderId(), "/queue/driver-location", new DriverLocationMessage(event.bookingId(), event.position(), event.meta().occurredAt()));
+        send(event.riderId(), "/queue/driver-location", new DriverLocationMessage(event.bookingId(), event.position(), event.meta().occurredAt(), event.arrivesAt()));
+    }
+
+    @KafkaListener(topics = Topics.PAYMENT_STATUS)
+    void onPaymentStatus(PaymentStatusChanged event) {
+        PaymentStatusMessage message = new PaymentStatusMessage(event.bookingId(), event.status(), event.amountPaise(), event.refundedPaise());
+        send(event.riderId(), "/queue/payment-status", message);
+        send(event.driverId(), "/queue/payment-status", message);
     }
 
     private void send(Long userId, String destination, Object message) {

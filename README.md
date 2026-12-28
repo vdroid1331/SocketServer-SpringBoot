@@ -10,9 +10,10 @@ Connect to `/ws` (through the gateway: `/driver/ws`). The token is checked when 
 
 | Destination | Who | Purpose |
 |---|---|---|
-| Subscribe `/user/queue/ride-offers` | Drivers | Offers for this driver only. `open: false` means that the offer is gone |
+| Subscribe `/user/queue/ride-offers` | Drivers | Offers for this driver only, with the fare. `open: false` means that the offer is gone |
 | Subscribe `/user/queue/ride-status` | Riders and drivers | Every status change of their ride |
-| Subscribe `/user/queue/driver-location` | Riders | Where their driver is |
+| Subscribe `/user/queue/driver-location` | Riders | Where their driver is, and `arrivesAt` |
+| Subscribe `/user/queue/payment-status` | Riders and drivers | Whether their ride is paid |
 | Subscribe `/user/queue/errors` | Drivers | Why a message was not accepted |
 | Send `/app/rideResponse` | Drivers | `{"response": true, "bookingId": 1}` |
 | Send `/app/position` | Drivers | `{"latitude": 28.6, "longitude": 77.2}`, at least every 30 seconds while online |

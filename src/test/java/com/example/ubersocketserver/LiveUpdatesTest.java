@@ -4,6 +4,8 @@ import com.example.contracts.BookingStatus;
 import com.example.contracts.DriverLocationChanged;
 import com.example.contracts.DriverPosition;
 import com.example.contracts.GeoPoint;
+import com.example.contracts.PaymentStatus;
+import com.example.contracts.PaymentStatusChanged;
 import com.example.contracts.RideAnswered;
 import com.example.contracts.RideOffersChanged;
 import com.example.contracts.RideStatusChanged;
@@ -204,7 +206,7 @@ class LiveUpdatesTest {
         long other = IDS.incrementAndGet();
         Client first = driver(offered, "/user/queue/ride-offers");
         Client second = driver(other, "/user/queue/ride-offers");
-        kafka.send(RideOffersChanged.open(9L, List.of(offered), new GeoPoint(28.6, 77.2), Instant.now()));
+        kafka.send(RideOffersChanged.open(9L, List.of(offered), new GeoPoint(28.6, 77.2), new GeoPoint(28.7, 77.3), 25000L, Instant.now()));
         kafka.send(RideOffersChanged.closed(9L, List.of(offered)));
         assertThat(first.next()).contains("\"bookingId\":9", "\"open\":true", "\"latitude\":28.6").doesNotContain("driverIds");
         assertThat(first.next()).contains("\"open\":false");
@@ -216,7 +218,7 @@ class LiveUpdatesTest {
         long id = IDS.incrementAndGet();
         Client driver = driver(id, "/user/queue/ride-status");
         for (int revision = 1; revision <= 1000; revision++) {
-            liveUpdates.onStatus(RideStatusChanged.of(9L, 1L, id, BookingStatus.IN_RIDE, revision)); // faster than through Kafka
+            liveUpdates.onStatus(RideStatusChanged.of(9L, 1L, id, BookingStatus.IN_RIDE, revision, null, null)); // faster than through Kafka
         }
         for (int revision = 1; revision <= 1000; revision++) {
             assertThat(driver.next()).contains("\"revision\":" + revision + "}");
@@ -229,7 +231,7 @@ class LiveUpdatesTest {
         long driver = IDS.incrementAndGet();
         Client onFirst = new Client("RIDER-" + rider, RIDER_APP, port).connected("/user/queue/ride-status");
         Client onSecond = new Client("DRIVER-" + driver, DRIVER_APP, secondPort()).connected("/user/queue/ride-status");
-        kafka.send(RideStatusChanged.of(9L, rider, driver, BookingStatus.DRIVER_ASSIGNED, 2));
+        kafka.send(RideStatusChanged.of(9L, rider, driver, BookingStatus.DRIVER_ASSIGNED, 2, null, null));
         for (Client client : List.of(onFirst, onSecond)) {
             assertThat(client.next()).contains("\"status\":\"DRIVER_ASSIGNED\"", "\"revision\":2");
             assertThat(client.frames.poll(300, TimeUnit.MILLISECONDS)).isNull(); // once, not once per copy
@@ -237,10 +239,21 @@ class LiveUpdatesTest {
     }
 
     @Test
+    void bothSidesSeeThePayment() throws Exception {
+        long rider = IDS.incrementAndGet();
+        long driver = IDS.incrementAndGet();
+        Client riderApp = new Client("RIDER-" + rider, RIDER_APP, port).connected("/user/queue/payment-status");
+        Client driverApp = driver(driver, "/user/queue/payment-status");
+        kafka.send(PaymentStatusChanged.of(9L, rider, driver, PaymentStatus.PAID, 25000, 0));
+        assertThat(riderApp.next()).contains("\"status\":\"PAID\"", "\"amountPaise\":25000");
+        assertThat(driverApp.next()).contains("\"status\":\"PAID\"");
+    }
+
+    @Test
     void theRiderSeesTheirDriverMove() throws Exception {
         long rider = IDS.incrementAndGet();
         Client client = new Client("RIDER-" + rider, RIDER_APP, port).connected("/user/queue/driver-location");
-        kafka.send(DriverLocationChanged.of(3L, 9L, rider, new GeoPoint(28.6, 77.2)));
+        kafka.send(DriverLocationChanged.of(3L, 9L, rider, new GeoPoint(28.6, 77.2), Instant.now()));
         assertThat(client.next()).contains("\"latitude\":28.6");
     }
 
