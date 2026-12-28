@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.example'
-version = '0.0.1-SNAPSHOT'
+version = '0.1.0-SNAPSHOT'
 description = 'UberSocketServer'
 
 java {
@@ -14,15 +14,8 @@ java {
     }
 }
 
-configurations {
-    compileOnly {
-        extendsFrom annotationProcessor
-    }
-}
-
 repositories {
     mavenCentral()
-    mavenLocal()
 }
 
 dependencyManagement {
@@ -32,22 +25,20 @@ dependencyManagement {
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'com.example:web-support:1.0.0-SNAPSHOT'
     implementation 'org.springframework.boot:spring-boot-starter-websocket'
     implementation 'org.springframework.boot:spring-boot-starter-kafka'
-    implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client'
-    // Only the shared classes: without this, JPA and Flyway start here and ask for a database
-    implementation('com.example:UberProject-EntityService:0.0.6-SNAPSHOT') {
-        transitive = false
-    }
 
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
-    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('bootJar') {
+    archiveFileName = 'app.jar'
 }
 
 tasks.named('test') {

@@ -1,5 +1,4 @@
-package com.example.ubersocketserver.configuration;
-
+package com.example.ubersocketserver;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -19,6 +18,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
+        // Origins are restricted in plan task 1.9
         registry.addEndpoint("/ws").setAllowedOriginPatterns("*").withSockJS();
     }
 }
