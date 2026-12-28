@@ -11,12 +11,19 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 
 import java.util.Map;
+import java.util.Set;
 
-/** Allows only the destinations listed here, each for one role. The token was already checked when the connection opened. */
+/** Allows only the destinations listed here, each for certain roles. The token was already checked when the connection opened. */
 class StompSecurity implements ChannelInterceptor {
 
-    private static final Map<String, String> SUBSCRIBE = Map.of("/user/queue/ride-offers", "ROLE_DRIVER");
-    private static final Map<String, String> SEND = Map.of("/app/rideResponse", "ROLE_DRIVER");
+    private static final Map<String, Set<String>> SUBSCRIBE = Map.of(
+            "/user/queue/ride-offers", Set.of("ROLE_DRIVER"),
+            "/user/queue/ride-status", Set.of("ROLE_RIDER", "ROLE_DRIVER"),
+            "/user/queue/driver-location", Set.of("ROLE_RIDER"),
+            "/user/queue/errors", Set.of("ROLE_DRIVER"));
+    private static final Map<String, Set<String>> SEND = Map.of(
+            "/app/rideResponse", Set.of("ROLE_DRIVER"),
+            "/app/position", Set.of("ROLE_DRIVER"));
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -37,8 +44,7 @@ class StompSecurity implements ChannelInterceptor {
         return message;
     }
 
-    private static boolean allows(Map<String, String> rules, String destination, Authentication user) {
-        String role = destination == null ? null : rules.get(destination);
-        return role != null && Caller.of(user).has(role);
+    private static boolean allows(Map<String, Set<String>> rules, String destination, Authentication user) {
+        return destination != null && rules.getOrDefault(destination, Set.of()).stream().anyMatch(Caller.of(user)::has);
     }
 }

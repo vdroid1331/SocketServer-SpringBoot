@@ -1,5 +1,9 @@
 package com.example.ubersocketserver;
 
-/** What a driver receives. It says nothing about the rider or the other drivers. */
-public record RideOfferMessage(Long bookingId) {
+import com.example.contracts.GeoPoint;
+
+import java.time.Instant;
+
+/** What a driver receives. It says nothing about the rider or the other drivers. When {@code open} is false, the offer is gone. */
+public record RideOfferMessage(Long bookingId, boolean open, GeoPoint pickup, Instant expiresAt) {
 }

@@ -1,12 +1,10 @@
-# Tests start their own containers and do not need Eureka, Kafka or infra/.env.
+# Tests start their own Kafka and do not need Eureka or infra/.env.
 eureka:
   client:
     enabled: false
-MYSQL_ROOT_PASSWORD: unused
 SERVICE_SECRET: test-only-service-secret
 spring:
   kafka:
-    admin:
-      auto-create: false
-    listener:
-      auto-startup: false
+    consumer:
+      # So that a test does not have to wait for the consumers before it sends something
+      auto-offset-reset: earliest

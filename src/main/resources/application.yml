@@ -7,8 +7,10 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_SERVERS:localhost:${KAFKA_PORT:9094}}
     consumer:
-      group-id: sample-group
-      auto-offset-reset: earliest
+      # Every copy of this service gets every event and passes it on to the users connected to it
+      group-id: socket-${random.uuid}
+      # Missed events do not matter: apps load the current state when they connect
+      auto-offset-reset: latest
   cloud:
     loadbalancer:
       cache:

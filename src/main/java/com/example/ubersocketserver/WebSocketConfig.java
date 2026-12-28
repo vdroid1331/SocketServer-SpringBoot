@@ -37,6 +37,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void configureMessageBroker(MessageBrokerRegistry registry) {
         registry.enableSimpleBroker("/queue");
         registry.setApplicationDestinationPrefixes("/app");
+        // Otherwise "offer closed" could overtake the offer itself
+        registry.setPreservePublishOrder(true);
     }
 
     @Override
