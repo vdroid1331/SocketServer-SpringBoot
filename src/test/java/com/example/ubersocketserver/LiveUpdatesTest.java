@@ -1,14 +1,19 @@
 package com.example.ubersocketserver;
 
+import com.example.contracts.App;
 import com.example.contracts.BookingStatus;
+import com.example.contracts.CurrencyCode;
 import com.example.contracts.DriverLocationChanged;
 import com.example.contracts.DriverPosition;
 import com.example.contracts.GeoPoint;
 import com.example.contracts.PaymentStatus;
 import com.example.contracts.PaymentStatusChanged;
 import com.example.contracts.RideAnswered;
+import com.example.contracts.RideMessageSent;
 import com.example.contracts.RideOffersChanged;
 import com.example.contracts.RideStatusChanged;
+import com.example.contracts.RideUpdated;
+import com.example.contracts.ServiceType;
 import com.example.contracts.SupportChatChanged;
 import com.example.contracts.Topics;
 import com.example.kafkasupport.EventSender;
@@ -207,9 +212,10 @@ class LiveUpdatesTest {
         long other = IDS.incrementAndGet();
         Client first = driver(offered, "/user/queue/ride-offers");
         Client second = driver(other, "/user/queue/ride-offers");
-        kafka.send(RideOffersChanged.open(9L, List.of(offered), new GeoPoint(28.6, 77.2), new GeoPoint(28.7, 77.3), 25000L, Instant.now()));
+        kafka.send(RideOffersChanged.open(9L, List.of(offered), new GeoPoint(28.6, 77.2), new GeoPoint(28.7, 77.3), 25000L, Instant.now(),
+                new RideOffersChanged.Details(ServiceType.PARCEL, List.of(), 130, null, null, CurrencyCode.INR)));
         kafka.send(RideOffersChanged.closed(9L, List.of(offered)));
-        assertThat(first.next()).contains("\"bookingId\":9", "\"open\":true", "\"latitude\":28.6").doesNotContain("driverIds");
+        assertThat(first.next()).contains("\"bookingId\":9", "\"open\":true", "\"latitude\":28.6", "\"service\":\"PARCEL\"", "\"surgePercent\":130").doesNotContain("driverIds");
         assertThat(first.next()).contains("\"open\":false");
         assertThat(second.frames.poll(500, TimeUnit.MILLISECONDS)).isNull();
     }
@@ -253,7 +259,7 @@ class LiveUpdatesTest {
         long driver = IDS.incrementAndGet();
         Client riderApp = new Client("RIDER-" + rider, RIDER_APP, port).connected("/user/queue/payment-status");
         Client driverApp = driver(driver, "/user/queue/payment-status");
-        kafka.send(PaymentStatusChanged.of(9L, rider, driver, PaymentStatus.PAID, 25000, 0));
+        kafka.send(PaymentStatusChanged.of(9L, rider, driver, PaymentStatus.PAID, 25000, 0, CurrencyCode.INR));
         assertThat(riderApp.next()).contains("\"status\":\"PAID\"", "\"amountPaise\":25000");
         assertThat(driverApp.next()).contains("\"status\":\"PAID\"");
     }
@@ -327,5 +333,21 @@ class LiveUpdatesTest {
         assertThat(rider.next()).contains("Your last ri", "\"messageId\":null");
         assertThat(rider.next()).contains("\"messageId\":9", "₹366");
         assertThat(other.frames.poll(500, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    @Test
+    void riderAndDriverSeeTheirMessagesAndANewDestination() throws Exception {
+        long rider = IDS.incrementAndGet();
+        long driver = IDS.incrementAndGet();
+        Client riderApp = new Client("RIDER-" + rider, RIDER_APP, port).connected("/user/queue/ride-chat");
+        Client driverApp = driver(driver, "/user/queue/ride-chat");
+        Client other = driver(IDS.incrementAndGet(), "/user/queue/ride-chat");
+        kafka.send(RideMessageSent.of(9L, rider, driver, 4L, App.RIDER, "At the gate"));
+        assertThat(driverApp.next()).contains("At the gate", "\"sender\":\"RIDER\"", "\"messageId\":4");
+        assertThat(riderApp.next()).contains("At the gate");
+        assertThat(other.frames.poll(300, TimeUnit.MILLISECONDS)).isNull();
+        Client status = driver(driver, "/user/queue/ride-status");
+        kafka.send(RideUpdated.of(9L, rider, driver, BookingStatus.IN_RIDE, 7));
+        assertThat(status.next()).contains("\"status\":\"IN_RIDE\"", "\"revision\":7");
     }
 }

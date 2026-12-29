@@ -10,9 +10,10 @@ Connect to `/ws` (through the gateway: `/driver/ws`). The token is checked when 
 
 | Destination | Who | Purpose |
 |---|---|---|
-| Subscribe `/user/queue/ride-offers` | Drivers | Offers for this driver only, with the fare. `open: false` means that the offer is gone |
-| Subscribe `/user/queue/ride-status` | Riders and drivers | Every status change of their ride. A driver also hears when staff take a ride from them |
+| Subscribe `/user/queue/ride-offers` | Drivers | Offers for this driver only, with the fare and the kind of ride. `open: false` means that the offer is gone |
+| Subscribe `/user/queue/ride-status` | Riders and drivers | Every change of their ride, such as a new status or destination. A driver also hears when staff take a ride from them |
 | Subscribe `/user/queue/driver-location` | Riders | Where their driver is, and `arrivesAt` |
+| Subscribe `/user/queue/ride-chat` | Riders and drivers | Messages between the two sides of a ride |
 | Subscribe `/user/queue/payment-status` | Riders and drivers | Whether their ride is paid |
 | Subscribe `/user/queue/support-chat` | Riders and drivers | New messages in their support chat. Without a `messageId` it is an unfinished answer of the assistant |
 | Subscribe `/user/queue/errors` | Drivers | Why a message was not accepted |
