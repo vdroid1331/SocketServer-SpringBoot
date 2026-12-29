@@ -21,6 +21,7 @@ class StompSecurity implements ChannelInterceptor {
             "/user/queue/ride-status", Set.of("ROLE_RIDER", "ROLE_DRIVER"),
             "/user/queue/payment-status", Set.of("ROLE_RIDER", "ROLE_DRIVER"),
             "/user/queue/driver-location", Set.of("ROLE_RIDER"),
+            "/user/queue/support-chat", Set.of("ROLE_RIDER", "ROLE_DRIVER"),
             "/user/queue/errors", Set.of("ROLE_DRIVER"));
     private static final Map<String, Set<String>> SEND = Map.of(
             "/app/rideResponse", Set.of("ROLE_DRIVER"),

@@ -4,6 +4,7 @@ import com.example.contracts.DriverLocationChanged;
 import com.example.contracts.PaymentStatusChanged;
 import com.example.contracts.RideOffersChanged;
 import com.example.contracts.RideStatusChanged;
+import com.example.contracts.SupportChatChanged;
 import com.example.contracts.Topics;
 import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -51,6 +52,12 @@ class LiveUpdates {
         PaymentStatusMessage message = new PaymentStatusMessage(event.bookingId(), event.status(), event.amountPaise(), event.refundedPaise());
         send(event.riderId(), "/queue/payment-status", message);
         send(event.driverId(), "/queue/payment-status", message);
+    }
+
+    /** Also sends the assistant's answer while it is being written. */
+    @KafkaListener(topics = Topics.SUPPORT_CHAT)
+    void onSupportChat(SupportChatChanged event) {
+        send(event.userId(), "/queue/support-chat", new SupportChatMessage(event.conversationId(), event.status(), event.messageId(), event.sender(), event.body(), event.meta().occurredAt()));
     }
 
     private void send(Long userId, String destination, Object message) {

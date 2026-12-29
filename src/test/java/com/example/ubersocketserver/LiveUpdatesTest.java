@@ -9,6 +9,7 @@ import com.example.contracts.PaymentStatusChanged;
 import com.example.contracts.RideAnswered;
 import com.example.contracts.RideOffersChanged;
 import com.example.contracts.RideStatusChanged;
+import com.example.contracts.SupportChatChanged;
 import com.example.contracts.Topics;
 import com.example.kafkasupport.EventSender;
 import org.awaitility.Awaitility;
@@ -314,5 +315,17 @@ class LiveUpdatesTest {
         } finally {
             tokenLife = Duration.ofMinutes(5);
         }
+    }
+
+    @Test
+    void aChatOnlyReachesThePersonWhoIsChatting() throws Exception {
+        long id = IDS.incrementAndGet();
+        Client rider = new Client("RIDER-" + id, RIDER_APP, port).connected("/user/queue/support-chat");
+        Client other = new Client("RIDER-" + IDS.incrementAndGet(), RIDER_APP, port).connected("/user/queue/support-chat");
+        kafka.send(SupportChatChanged.draft(5L, id, "Your last ri"));
+        kafka.send(SupportChatChanged.of(5L, id, "ASSISTANT", 9L, "ASSISTANT", "Your last ride cost ₹366."));
+        assertThat(rider.next()).contains("Your last ri", "\"messageId\":null");
+        assertThat(rider.next()).contains("\"messageId\":9", "₹366");
+        assertThat(other.frames.poll(500, TimeUnit.MILLISECONDS)).isNull();
     }
 }

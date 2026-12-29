@@ -14,6 +14,7 @@ Connect to `/ws` (through the gateway: `/driver/ws`). The token is checked when 
 | Subscribe `/user/queue/ride-status` | Riders and drivers | Every status change of their ride. A driver also hears when staff take a ride from them |
 | Subscribe `/user/queue/driver-location` | Riders | Where their driver is, and `arrivesAt` |
 | Subscribe `/user/queue/payment-status` | Riders and drivers | Whether their ride is paid |
+| Subscribe `/user/queue/support-chat` | Riders and drivers | New messages in their support chat. Without a `messageId` it is an unfinished answer of the assistant |
 | Subscribe `/user/queue/errors` | Drivers | Why a message was not accepted |
 | Send `/app/rideResponse` | Drivers | `{"response": true, "bookingId": 1}` |
 | Send `/app/position` | Drivers | `{"latitude": 28.6, "longitude": 77.2}`, at least every 30 seconds while online |
