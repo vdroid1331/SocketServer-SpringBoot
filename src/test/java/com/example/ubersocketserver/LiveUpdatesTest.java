@@ -218,7 +218,7 @@ class LiveUpdatesTest {
         long id = IDS.incrementAndGet();
         Client driver = driver(id, "/user/queue/ride-status");
         for (int revision = 1; revision <= 1000; revision++) {
-            liveUpdates.onStatus(RideStatusChanged.of(9L, 1L, id, BookingStatus.IN_RIDE, revision, null, null)); // faster than through Kafka
+            liveUpdates.onStatus(RideStatusChanged.of(9L, 1L, id, BookingStatus.IN_RIDE, revision, null, null, null)); // faster than through Kafka
         }
         for (int revision = 1; revision <= 1000; revision++) {
             assertThat(driver.next()).contains("\"revision\":" + revision + "}");
@@ -231,11 +231,19 @@ class LiveUpdatesTest {
         long driver = IDS.incrementAndGet();
         Client onFirst = new Client("RIDER-" + rider, RIDER_APP, port).connected("/user/queue/ride-status");
         Client onSecond = new Client("DRIVER-" + driver, DRIVER_APP, secondPort()).connected("/user/queue/ride-status");
-        kafka.send(RideStatusChanged.of(9L, rider, driver, BookingStatus.DRIVER_ASSIGNED, 2, null, null));
+        kafka.send(RideStatusChanged.of(9L, rider, driver, BookingStatus.DRIVER_ASSIGNED, 2, null, null, null));
         for (Client client : List.of(onFirst, onSecond)) {
             assertThat(client.next()).contains("\"status\":\"DRIVER_ASSIGNED\"", "\"revision\":2");
             assertThat(client.frames.poll(300, TimeUnit.MILLISECONDS)).isNull(); // once, not once per copy
         }
+    }
+
+    @Test
+    void aDriverHearsThatStaffGaveTheRideToSomeoneElse() throws Exception {
+        long id = IDS.incrementAndGet();
+        Client driver = driver(id, "/user/queue/ride-status");
+        kafka.send(RideStatusChanged.of(9L, IDS.incrementAndGet(), null, BookingStatus.REQUESTED, 3, null, null, id));
+        assertThat(driver.next()).contains("\"status\":\"REQUESTED\"");
     }
 
     @Test

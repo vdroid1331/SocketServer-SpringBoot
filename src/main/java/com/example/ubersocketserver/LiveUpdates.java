@@ -36,6 +36,9 @@ class LiveUpdates {
         if (event.driverId() != null) {
             send(event.driverId(), "/queue/ride-status", message);
         }
+        if (event.previousDriverId() != null) {
+            send(event.previousDriverId(), "/queue/ride-status", message);
+        }
     }
 
     @KafkaListener(topics = Topics.DRIVER_LOCATION)
